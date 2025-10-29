@@ -1,4 +1,4 @@
-# Gas Agency Dashboard - Setup Guide
+# Abhaya Indane Dashboard - Setup Guide
 
 ## Environment Setup
 

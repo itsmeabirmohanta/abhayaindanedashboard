@@ -68,7 +68,7 @@ const Auth = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background via-secondary/20 to-background p-4">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/5 via-background to-secondary/30 p-4">
       <Card className="w-full max-w-md shadow-lg">
         <CardHeader className="space-y-1 text-center">
           <div className="flex justify-center mb-4">
@@ -76,8 +76,8 @@ const Auth = () => {
               <Building2 className="h-6 w-6 text-primary" />
             </div>
           </div>
-          <CardTitle className="text-2xl font-bold">Gas Agency Portal</CardTitle>
-          <CardDescription>Technical & Research Analyst Dashboard</CardDescription>
+          <CardTitle className="text-2xl font-bold">Abhaya Indane</CardTitle>
+          <CardDescription>Dashboard Portal - Technical & Research Analytics</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSignIn} className="space-y-4">

@@ -69,7 +69,7 @@ const DashboardLayout = ({ children, sidebar, title }: DashboardLayoutProps) => 
           {isSidebarOpen && (
             <div className="flex items-center gap-2">
               <Building2 className="h-6 w-6 text-sidebar-primary" />
-              <span className="font-semibold text-sidebar-foreground">Gas Agency</span>
+              <span className="font-semibold text-sidebar-foreground">Abhaya Indane</span>
             </div>
           )}
           <Button
