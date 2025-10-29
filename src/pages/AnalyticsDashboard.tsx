@@ -1,5 +1,5 @@
-// Analytics Dashboard with role-based access
-import { NavLink, Routes, Route, Navigate } from "react-router-dom";
+// Analytics Dashboard with role-based access and tabs
+import { useState } from "react";
 import { 
   BarChart3, 
   TrendingUp, 
@@ -19,132 +19,140 @@ import AnalyticsComplaints from "./analytics/AnalyticsComplaints";
 import AnalyticsStaff from "./analytics/AnalyticsStaff";
 import DataUpload from "./analytics/DataUpload";
 
-const AnalyticsDashboard = () => {
+interface AnalyticsDashboardProps {
+  standalone?: boolean;
+}
+
+const AnalyticsDashboard = ({ standalone = false }: AnalyticsDashboardProps = {}) => {
   const { role } = useAuth();
+  const [activeTab, setActiveTab] = useState("overview");
 
   const sidebar = (
     <nav className="space-y-1 px-2">
-      <NavLink
-        to="/analytics"
-        end
-        className={({ isActive }) =>
-          `flex items-center gap-3 px-3 py-2 rounded-md transition-colors ${
-            isActive
-              ? "bg-sidebar-accent text-sidebar-primary font-medium"
-              : "text-sidebar-foreground hover:bg-sidebar-accent/50"
-          }`
-        }
+      <button
+        onClick={() => setActiveTab("overview")}
+        className={`w-full flex items-center gap-3 px-3 py-2 rounded-md transition-colors ${
+          activeTab === "overview"
+            ? "bg-sidebar-accent text-sidebar-primary font-medium"
+            : "text-sidebar-foreground hover:bg-sidebar-accent/50"
+        }`}
       >
         <BarChart3 className="h-5 w-5" />
         <span>Overview</span>
-      </NavLink>
+      </button>
 
-      <NavLink
-        to="/analytics/sales"
-        className={({ isActive }) =>
-          `flex items-center gap-3 px-3 py-2 rounded-md transition-colors ${
-            isActive
-              ? "bg-sidebar-accent text-sidebar-primary font-medium"
-              : "text-sidebar-foreground hover:bg-sidebar-accent/50"
-          }`
-        }
+      <button
+        onClick={() => setActiveTab("sales")}
+        className={`w-full flex items-center gap-3 px-3 py-2 rounded-md transition-colors ${
+          activeTab === "sales"
+            ? "bg-sidebar-accent text-sidebar-primary font-medium"
+            : "text-sidebar-foreground hover:bg-sidebar-accent/50"
+        }`}
       >
         <TrendingUp className="h-5 w-5" />
         <span>Sales</span>
-      </NavLink>
+      </button>
 
-      <NavLink
-        to="/analytics/deliveries"
-        className={({ isActive }) =>
-          `flex items-center gap-3 px-3 py-2 rounded-md transition-colors ${
-            isActive
-              ? "bg-sidebar-accent text-sidebar-primary font-medium"
-              : "text-sidebar-foreground hover:bg-sidebar-accent/50"
-          }`
-        }
+      <button
+        onClick={() => setActiveTab("deliveries")}
+        className={`w-full flex items-center gap-3 px-3 py-2 rounded-md transition-colors ${
+          activeTab === "deliveries"
+            ? "bg-sidebar-accent text-sidebar-primary font-medium"
+            : "text-sidebar-foreground hover:bg-sidebar-accent/50"
+        }`}
       >
         <Truck className="h-5 w-5" />
         <span>Deliveries</span>
-      </NavLink>
+      </button>
 
-      <NavLink
-        to="/analytics/inventory"
-        className={({ isActive }) =>
-          `flex items-center gap-3 px-3 py-2 rounded-md transition-colors ${
-            isActive
-              ? "bg-sidebar-accent text-sidebar-primary font-medium"
-              : "text-sidebar-foreground hover:bg-sidebar-accent/50"
-          }`
-        }
+      <button
+        onClick={() => setActiveTab("inventory")}
+        className={`w-full flex items-center gap-3 px-3 py-2 rounded-md transition-colors ${
+          activeTab === "inventory"
+            ? "bg-sidebar-accent text-sidebar-primary font-medium"
+            : "text-sidebar-foreground hover:bg-sidebar-accent/50"
+        }`}
       >
         <Package className="h-5 w-5" />
         <span>Inventory</span>
-      </NavLink>
+      </button>
 
-      <NavLink
-        to="/analytics/complaints"
-        className={({ isActive }) =>
-          `flex items-center gap-3 px-3 py-2 rounded-md transition-colors ${
-            isActive
-              ? "bg-sidebar-accent text-sidebar-primary font-medium"
-              : "text-sidebar-foreground hover:bg-sidebar-accent/50"
-          }`
-        }
+      <button
+        onClick={() => setActiveTab("complaints")}
+        className={`w-full flex items-center gap-3 px-3 py-2 rounded-md transition-colors ${
+          activeTab === "complaints"
+            ? "bg-sidebar-accent text-sidebar-primary font-medium"
+            : "text-sidebar-foreground hover:bg-sidebar-accent/50"
+        }`}
       >
         <AlertTriangle className="h-5 w-5" />
         <span>Complaints</span>
-      </NavLink>
+      </button>
 
-      <NavLink
-        to="/analytics/staff"
-        className={({ isActive }) =>
-          `flex items-center gap-3 px-3 py-2 rounded-md transition-colors ${
-            isActive
-              ? "bg-sidebar-accent text-sidebar-primary font-medium"
-              : "text-sidebar-foreground hover:bg-sidebar-accent/50"
-          }`
-        }
+      <button
+        onClick={() => setActiveTab("staff")}
+        className={`w-full flex items-center gap-3 px-3 py-2 rounded-md transition-colors ${
+          activeTab === "staff"
+            ? "bg-sidebar-accent text-sidebar-primary font-medium"
+            : "text-sidebar-foreground hover:bg-sidebar-accent/50"
+        }`}
       >
         <Users className="h-5 w-5" />
         <span>Staff</span>
-      </NavLink>
+      </button>
 
       {role === 'admin' && (
-        <NavLink
-          to="/analytics/upload"
-          className={({ isActive }) =>
-            `flex items-center gap-3 px-3 py-2 rounded-md transition-colors ${
-              isActive
-                ? "bg-sidebar-accent text-sidebar-primary font-medium"
-                : "text-sidebar-foreground hover:bg-sidebar-accent/50"
-            }`
-          }
+        <button
+          onClick={() => setActiveTab("upload")}
+          className={`w-full flex items-center gap-3 px-3 py-2 rounded-md transition-colors ${
+            activeTab === "upload"
+              ? "bg-sidebar-accent text-sidebar-primary font-medium"
+              : "text-sidebar-foreground hover:bg-sidebar-accent/50"
+          }`}
         >
           <Upload className="h-5 w-5" />
           <span>Data Upload</span>
-        </NavLink>
+        </button>
       )}
     </nav>
   );
 
-  return (
-    <DashboardLayout sidebar={sidebar} title="Analytics Dashboard">
-      <Routes>
-        <Route index element={<AnalyticsOverview />} />
-        <Route path="sales" element={<AnalyticsSales />} />
-        <Route path="deliveries" element={<AnalyticsDeliveries />} />
-        <Route path="inventory" element={<AnalyticsInventory />} />
-        <Route path="complaints" element={<AnalyticsComplaints />} />
-        <Route path="staff" element={<AnalyticsStaff />} />
-        <Route 
-          path="upload" 
-          element={
-            role === 'admin' ? <DataUpload /> : <Navigate to="/analytics" replace />
-          } 
-        />
-      </Routes>
-    </DashboardLayout>
+  const renderTabContent = () => {
+    switch (activeTab) {
+      case "overview":
+        return <AnalyticsOverview />;
+      case "sales":
+        return <AnalyticsSales />;
+      case "deliveries":
+        return <AnalyticsDeliveries />;
+      case "inventory":
+        return <AnalyticsInventory />;
+      case "complaints":
+        return <AnalyticsComplaints />;
+      case "staff":
+        return <AnalyticsStaff />;
+      case "upload":
+        return role === 'admin' ? <DataUpload /> : <AnalyticsOverview />;
+      default:
+        return <AnalyticsOverview />;
+    }
+  };
+
+  const content = (
+    <div className="space-y-6">
+      {renderTabContent()}
+    </div>
   );
+
+  if (standalone) {
+    return (
+      <DashboardLayout sidebar={sidebar} title="Analytics Dashboard">
+        {content}
+      </DashboardLayout>
+    );
+  }
+
+  return content;
 };
 
 export default AnalyticsDashboard;

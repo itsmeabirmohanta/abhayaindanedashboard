@@ -40,10 +40,10 @@ const App = () => (
               }
             />
             <Route
-              path="/analytics/*"
+              path="/analytics"
               element={
                 <ProtectedRoute>
-                  <AnalyticsDashboard />
+                  <AnalyticsDashboard standalone={true} />
                 </ProtectedRoute>
               }
             />

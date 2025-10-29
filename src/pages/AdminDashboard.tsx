@@ -7,13 +7,7 @@ import AdminOverview from "./admin/AdminOverview";
 import AdminUsers from "./admin/AdminUsers";
 import AdminTasks from "./admin/AdminTasks";
 import AdminReviews from "./admin/AdminReviews";
-import AnalyticsOverview from "./analytics/AnalyticsOverview";
-import AnalyticsSales from "./analytics/AnalyticsSales";
-import AnalyticsDeliveries from "./analytics/AnalyticsDeliveries";
-import AnalyticsInventory from "./analytics/AnalyticsInventory";
-import AnalyticsComplaints from "./analytics/AnalyticsComplaints";
-import AnalyticsStaff from "./analytics/AnalyticsStaff";
-import DataUpload from "./analytics/DataUpload";
+import AnalyticsDashboard from "./AnalyticsDashboard";
 import TaskDetail from "@/components/TaskDetail";
 
 const AdminDashboard = () => {
@@ -128,91 +122,6 @@ const AdminDashboard = () => {
         <BarChart3 className="h-5 w-5" />
         <span>Analytics</span>
       </NavLink>
-
-      {/* Analytics Sub-Menu */}
-      <NavLink
-        to="/admin/analytics/sales"
-        className={({ isActive }) =>
-          `flex items-center gap-3 px-3 py-2 rounded-md transition-colors ml-6 ${
-            isActive
-              ? "bg-sidebar-accent text-sidebar-primary font-medium"
-              : "text-sidebar-foreground hover:bg-sidebar-accent/50"
-          }`
-        }
-      >
-        <TrendingUp className="h-4 w-4" />
-        <span>Sales</span>
-      </NavLink>
-
-      <NavLink
-        to="/admin/analytics/deliveries"
-        className={({ isActive }) =>
-          `flex items-center gap-3 px-3 py-2 rounded-md transition-colors ml-6 ${
-            isActive
-              ? "bg-sidebar-accent text-sidebar-primary font-medium"
-              : "text-sidebar-foreground hover:bg-sidebar-accent/50"
-          }`
-        }
-      >
-        <Truck className="h-4 w-4" />
-        <span>Deliveries</span>
-      </NavLink>
-
-      <NavLink
-        to="/admin/analytics/inventory"
-        className={({ isActive }) =>
-          `flex items-center gap-3 px-3 py-2 rounded-md transition-colors ml-6 ${
-            isActive
-              ? "bg-sidebar-accent text-sidebar-primary font-medium"
-              : "text-sidebar-foreground hover:bg-sidebar-accent/50"
-          }`
-        }
-      >
-        <Package className="h-4 w-4" />
-        <span>Inventory</span>
-      </NavLink>
-
-      <NavLink
-        to="/admin/analytics/complaints"
-        className={({ isActive }) =>
-          `flex items-center gap-3 px-3 py-2 rounded-md transition-colors ml-6 ${
-            isActive
-              ? "bg-sidebar-accent text-sidebar-primary font-medium"
-              : "text-sidebar-foreground hover:bg-sidebar-accent/50"
-          }`
-        }
-      >
-        <AlertTriangle className="h-4 w-4" />
-        <span>Complaints</span>
-      </NavLink>
-
-      <NavLink
-        to="/admin/analytics/staff"
-        className={({ isActive }) =>
-          `flex items-center gap-3 px-3 py-2 rounded-md transition-colors ml-6 ${
-            isActive
-              ? "bg-sidebar-accent text-sidebar-primary font-medium"
-              : "text-sidebar-foreground hover:bg-sidebar-accent/50"
-          }`
-        }
-      >
-        <UserSquare className="h-4 w-4" />
-        <span>Staff</span>
-      </NavLink>
-
-      <NavLink
-        to="/admin/analytics/upload"
-        className={({ isActive }) =>
-          `flex items-center gap-3 px-3 py-2 rounded-md transition-colors ml-6 ${
-            isActive
-              ? "bg-sidebar-accent text-sidebar-primary font-medium"
-              : "text-sidebar-foreground hover:bg-sidebar-accent/50"
-          }`
-        }
-      >
-        <Upload className="h-4 w-4" />
-        <span>Data Upload</span>
-      </NavLink>
     </nav>
   );
 
@@ -224,13 +133,7 @@ const AdminDashboard = () => {
         <Route path="tasks" element={<AdminTasks />} />
         <Route path="tasks/:taskId" element={<TaskDetail />} />
         <Route path="reviews" element={<AdminReviews />} />
-        <Route path="analytics" element={<AnalyticsOverview />} />
-        <Route path="analytics/sales" element={<AnalyticsSales />} />
-        <Route path="analytics/deliveries" element={<AnalyticsDeliveries />} />
-        <Route path="analytics/inventory" element={<AnalyticsInventory />} />
-        <Route path="analytics/complaints" element={<AnalyticsComplaints />} />
-        <Route path="analytics/staff" element={<AnalyticsStaff />} />
-        <Route path="analytics/upload" element={<DataUpload />} />
+        <Route path="analytics" element={<AnalyticsDashboard />} />
       </Routes>
     </DashboardLayout>
   );
