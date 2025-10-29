@@ -63,6 +63,7 @@ const AdminTasks = () => {
 
   const fetchTasks = async () => {
     try {
+      setLoading(true);
       const { data, error } = await supabase
         .from("tasks")
         .select(`
@@ -73,16 +74,22 @@ const AdminTasks = () => {
 
       if (error) throw error;
 
-      setTasks(data || []);
-    } catch (error) {
+      setTasks(Array.isArray(data) ? data : []);
+    } catch (error: any) {
       console.error("Error fetching tasks:", error);
-      toast.error("Failed to load tasks");
+      const errorMessage = error?.message || "Failed to load tasks";
+      toast.error(errorMessage);
+      setTasks([]); // Set empty array on error to prevent crashes
     } finally {
       setLoading(false);
     }
   };
 
   const handleEditTask = (task: Task) => {
+    if (!task || !task.id) {
+      toast.error("Invalid task selected");
+      return;
+    }
     setEditingTask(task);
   };
 
@@ -92,23 +99,32 @@ const AdminTasks = () => {
   };
 
   const confirmDeleteTask = async () => {
-    if (!taskToDelete) return;
+    if (!taskToDelete || !taskToDelete.id) {
+      toast.error("Invalid task selected");
+      return;
+    }
 
     try {
-      const { error } = await supabase
+      const { error, data } = await supabase
         .from("tasks")
         .delete()
-        .eq("id", taskToDelete.id);
+        .eq("id", taskToDelete.id)
+        .select();
 
       if (error) throw error;
+
+      if (!data || data.length === 0) {
+        throw new Error("Task not found or already deleted");
+      }
 
       toast.success("Task deleted successfully");
       setDeleteDialogOpen(false);
       setTaskToDelete(null);
       fetchTasks();
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error deleting task:", error);
-      toast.error("Failed to delete task");
+      const errorMessage = error?.message || "Failed to delete task";
+      toast.error(errorMessage);
     }
   };
 
@@ -231,13 +247,11 @@ const AdminTasks = () => {
         </CardContent>
       </Card>
 
-      {/* Edit Task Modal */}
-      {editingTask && (
-        <CreateTaskModal 
-          onTaskCreated={handleTaskUpdated}
-          editingTask={editingTask}
-        />
-      )}
+      {/* Task Modal - handles both create and edit */}
+      <CreateTaskModal 
+        onTaskCreated={handleTaskUpdated}
+        editingTask={editingTask}
+      />
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>

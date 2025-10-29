@@ -90,7 +90,14 @@ const TaskDetail = () => {
   }, [taskId]);
 
   const fetchTaskDetail = async () => {
+    if (!taskId) {
+      toast.error("Invalid task ID");
+      setLoading(false);
+      return;
+    }
+
     try {
+      setLoading(true);
       const { data: taskData, error: taskError } = await supabase
         .from("tasks")
         .select(`
@@ -103,8 +110,12 @@ const TaskDetail = () => {
 
       if (taskError) throw taskError;
 
+      if (!taskData) {
+        throw new Error("Task not found");
+      }
+
       // Fetch files
-      const { data: filesData } = await supabase
+      const { data: filesData, error: filesError } = await supabase
         .from("task_files")
         .select(`
           *,
@@ -113,8 +124,12 @@ const TaskDetail = () => {
         .eq("task_id", taskId)
         .order("created_at", { ascending: false });
 
+      if (filesError) {
+        console.warn("Error fetching files:", filesError);
+      }
+
       // Fetch comments
-      const { data: commentsData } = await supabase
+      const { data: commentsData, error: commentsError } = await supabase
         .from("task_comments")
         .select(`
           *,
@@ -123,8 +138,12 @@ const TaskDetail = () => {
         .eq("task_id", taskId)
         .order("created_at", { ascending: true });
 
+      if (commentsError) {
+        console.warn("Error fetching comments:", commentsError);
+      }
+
       // Fetch reviews
-      const { data: reviewsData } = await supabase
+      const { data: reviewsData, error: reviewsError } = await supabase
         .from("task_reviews")
         .select(`
           *,
@@ -133,115 +152,211 @@ const TaskDetail = () => {
         .eq("task_id", taskId)
         .order("created_at", { ascending: false });
 
+      if (reviewsError) {
+        console.warn("Error fetching reviews:", reviewsError);
+      }
+
       setTask({
         ...taskData,
-        files: filesData || [],
-        comments: commentsData || [],
-        reviews: reviewsData || [],
+        files: Array.isArray(filesData) ? filesData : [],
+        comments: Array.isArray(commentsData) ? commentsData : [],
+        reviews: Array.isArray(reviewsData) ? reviewsData : [],
       });
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error fetching task detail:", error);
-      toast.error("Failed to load task details");
+      const errorMessage = error?.message || "Failed to load task details";
+      toast.error(errorMessage);
+      setTask(null); // Set to null on error
     } finally {
       setLoading(false);
     }
   };
 
   const handleAddComment = async () => {
-    if (!newComment.trim() || !task) return;
+    if (!newComment.trim() || !task || !task.id) {
+      toast.error("Cannot add empty comment");
+      return;
+    }
+
+    if (!user || !user.id) {
+      toast.error("You must be signed in to add comments");
+      return;
+    }
 
     setSubmittingComment(true);
     try {
-      const { error } = await supabase
+      const { error, data } = await supabase
         .from("task_comments")
         .insert({
           task_id: task.id,
-          user_id: user?.id,
+          user_id: user.id,
           comment: newComment.trim(),
-        });
+        })
+        .select();
 
       if (error) throw error;
+
+      if (!data || data.length === 0) {
+        throw new Error("Comment creation failed");
+      }
 
       toast.success("Comment added successfully");
       setNewComment("");
       fetchTaskDetail();
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error adding comment:", error);
-      toast.error("Failed to add comment");
+      const errorMessage = error?.message || "Failed to add comment";
+      toast.error(errorMessage);
     } finally {
       setSubmittingComment(false);
     }
   };
 
   const handleFileUpload = async () => {
-    if (selectedFiles.length === 0 || !task) return;
+    if (selectedFiles.length === 0 || !task || !task.id) {
+      toast.error("No files selected or invalid task");
+      return;
+    }
+
+    if (!user || !user.id) {
+      toast.error("You must be signed in to upload files");
+      return;
+    }
 
     setUploadingFiles(true);
     try {
+      let successCount = 0;
+      let errorCount = 0;
+
       for (const file of selectedFiles) {
-        // Upload to storage
-        const fileExt = file.name.split('.').pop();
-        const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExt}`;
-        const filePath = `${user?.id}/${task.id}/${fileName}`;
+        try {
+          // Validate file size (e.g., 10MB limit)
+          const maxSize = 10 * 1024 * 1024; // 10MB
+          if (file.size > maxSize) {
+            toast.error(`File "${file.name}" is too large. Maximum size is 10MB.`);
+            errorCount++;
+            continue;
+          }
 
-        const { error: uploadError } = await supabase.storage
-          .from("task-files")
-          .upload(filePath, file);
+          // Upload to storage
+          const fileExt = file.name.split('.').pop() || 'file';
+          const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExt}`;
+          const filePath = `${user.id}/${task.id}/${fileName}`;
 
-        if (uploadError) throw uploadError;
+          const { error: uploadError } = await supabase.storage
+            .from("task-files")
+            .upload(filePath, file, {
+              cacheControl: '3600',
+            });
 
-        // Record in database
-        const { error: dbError } = await supabase
-          .from("task_files")
-          .insert({
-            task_id: task.id,
-            uploaded_by: user?.id,
-            file_name: file.name,
-            file_path: filePath,
-            file_size: file.size,
-            mime_type: file.type,
-          });
+          if (uploadError) {
+            console.error(`Error uploading file ${file.name}:`, uploadError);
+            errorCount++;
+            continue;
+          }
 
-        if (dbError) throw dbError;
+          // Record in database
+          const { error: dbError, data } = await supabase
+            .from("task_files")
+            .insert({
+              task_id: task.id,
+              uploaded_by: user.id,
+              file_name: file.name,
+              file_path: filePath,
+              file_size: file.size,
+              mime_type: file.type || 'application/octet-stream',
+            })
+            .select();
+
+          if (dbError) {
+            console.error(`Error saving file record for ${file.name}:`, dbError);
+            errorCount++;
+            continue;
+          }
+
+          if (!data || data.length === 0) {
+            errorCount++;
+            continue;
+          }
+
+          successCount++;
+        } catch (fileError: any) {
+          console.error(`Error processing file ${file.name}:`, fileError);
+          errorCount++;
+        }
       }
 
-      toast.success("Files uploaded successfully");
-      setSelectedFiles([]);
-      fetchTaskDetail();
-    } catch (error) {
+      if (successCount > 0) {
+        toast.success(`${successCount} file(s) uploaded successfully${errorCount > 0 ? `. ${errorCount} failed.` : ''}`);
+      } else {
+        toast.error("All file uploads failed");
+      }
+
+      if (successCount > 0) {
+        setSelectedFiles([]);
+        fetchTaskDetail();
+      }
+    } catch (error: any) {
       console.error("Error uploading files:", error);
-      toast.error("Failed to upload files");
+      const errorMessage = error?.message || "Failed to upload files";
+      toast.error(errorMessage);
     } finally {
       setUploadingFiles(false);
     }
   };
 
   const handleStatusChange = async (newStatus: TaskStatus) => {
-    if (!task || !canTransitionTo(task.status, newStatus)) return;
+    if (!task || !task.id) {
+      toast.error("Invalid task");
+      return;
+    }
+
+    if (!canTransitionTo(task.status, newStatus)) {
+      toast.error(`Cannot transition from ${task.status} to ${newStatus}`);
+      return;
+    }
 
     try {
-      const { error } = await supabase
+      const { error, data } = await supabase
         .from("tasks")
-        .update({ status: newStatus })
-        .eq("id", task.id);
+        .update({ 
+          status: newStatus,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", task.id)
+        .select();
 
       if (error) throw error;
 
-      toast.success(`Task status updated to ${newStatus.replace("_", " ")}`);
+      if (!data || data.length === 0) {
+        throw new Error("Task not found or update failed");
+      }
+
+      toast.success(`Task status updated to ${newStatus.replace(/_/g, " ")}`);
       fetchTaskDetail();
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error updating task status:", error);
-      toast.error("Failed to update task status");
+      const errorMessage = error?.message || "Failed to update task status";
+      toast.error(errorMessage);
     }
   };
 
   const handleDownloadFile = async (filePath: string, fileName: string) => {
+    if (!filePath || !fileName) {
+      toast.error("Invalid file information");
+      return;
+    }
+
     try {
       const { data, error } = await supabase.storage
         .from("task-files")
         .download(filePath);
 
       if (error) throw error;
+
+      if (!data) {
+        throw new Error("File not found");
+      }
 
       const url = URL.createObjectURL(data);
       const a = document.createElement("a");
@@ -251,9 +366,12 @@ const TaskDetail = () => {
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-    } catch (error) {
+      
+      toast.success("File downloaded successfully");
+    } catch (error: any) {
       console.error("Error downloading file:", error);
-      toast.error("Failed to download file");
+      const errorMessage = error?.message || "Failed to download file";
+      toast.error(errorMessage);
     }
   };
 

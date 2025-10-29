@@ -40,8 +40,16 @@ const EmployeeTasks = () => {
     try {
       const {
         data: { user },
+        error: authError
       } = await supabase.auth.getUser();
-      if (!user) return;
+      
+      if (authError) {
+        throw new Error("Authentication failed. Please sign in again.");
+      }
+      
+      if (!user || !user.id) {
+        throw new Error("User not authenticated");
+      }
 
       const { data, error } = await supabase
         .from("tasks")
@@ -51,10 +59,12 @@ const EmployeeTasks = () => {
 
       if (error) throw error;
 
-      setTasks(data || []);
-    } catch (error) {
+      setTasks(Array.isArray(data) ? data : []);
+    } catch (error: any) {
       console.error("Error fetching tasks:", error);
-      toast.error("Failed to load tasks");
+      const errorMessage = error?.message || "Failed to load tasks";
+      toast.error(errorMessage);
+      setTasks([]); // Set empty array on error to prevent crashes
     } finally {
       setLoading(false);
     }
