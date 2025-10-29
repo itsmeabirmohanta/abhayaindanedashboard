@@ -49,10 +49,10 @@ const AnalyticsStaff = () => {
 
   if (loading) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-4 sm:space-y-6">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight">Staff Analytics</h2>
-          <p className="text-muted-foreground">Staff roster and management</p>
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Staff Analytics</h2>
+          <p className="text-sm sm:text-base text-muted-foreground mt-1">Staff roster and management</p>
         </div>
         <div className="text-center py-8 text-muted-foreground">Loading staff data...</div>
       </div>
@@ -60,14 +60,14 @@ const AnalyticsStaff = () => {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <div>
-        <h2 className="text-3xl font-bold tracking-tight">Staff Analytics</h2>
-        <p className="text-muted-foreground">Staff roster and management</p>
+        <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Staff Analytics</h2>
+        <p className="text-sm sm:text-base text-muted-foreground mt-1">Staff roster and management</p>
       </div>
 
       {/* KPI Cards */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
         <KPICard
           title="Total Staff"
           value={staffData.length.toLocaleString()}

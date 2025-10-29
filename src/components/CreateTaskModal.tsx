@@ -192,7 +192,7 @@ const CreateTaskModal = ({ onTaskCreated, editingTask }: CreateTaskModalProps) =
         const taskData = {
           title: formData.title.trim(),
           description: formData.description?.trim() || null,
-          assigned_to: formData.assigned_to || null,
+          assigned_to: formData.assigned_to && formData.assigned_to !== "unassigned" ? formData.assigned_to : null,
           status: formData.status,
           due_date: formData.due_date ? new Date(formData.due_date).toISOString() : null,
           updated_at: new Date().toISOString(),
@@ -223,7 +223,7 @@ const CreateTaskModal = ({ onTaskCreated, editingTask }: CreateTaskModalProps) =
         const taskData = {
           title: formData.title.trim(),
           description: formData.description?.trim() || null,
-          assigned_to: formData.assigned_to || null,
+          assigned_to: formData.assigned_to && formData.assigned_to !== "unassigned" ? formData.assigned_to : null,
           created_by: user.id,
           status: formData.status,
           due_date: formData.due_date ? new Date(formData.due_date).toISOString() : null,
@@ -278,7 +278,7 @@ const CreateTaskModal = ({ onTaskCreated, editingTask }: CreateTaskModalProps) =
         </DialogTrigger>
       )}
       <DialogContent 
-        className="sm:max-w-[600px]" 
+        className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto" 
         onOpenAutoFocus={(e) => e.preventDefault()}
       >
         <DialogHeader>
@@ -312,21 +312,21 @@ const CreateTaskModal = ({ onTaskCreated, editingTask }: CreateTaskModalProps) =
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="assigned_to">Assign To</Label>
               <Select
-                value={formData.assigned_to}
-                onValueChange={(value) => setFormData({ ...formData, assigned_to: value })}
+                value={formData.assigned_to || "unassigned"}
+                onValueChange={(value) => setFormData({ ...formData, assigned_to: value === "unassigned" ? "" : value })}
                 disabled={loading || usersLoading}
               >
                 <SelectTrigger>
                   <SelectValue placeholder={usersLoading ? "Loading users..." : "Select employee"} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">Unassigned</SelectItem>
+                  <SelectItem value="unassigned">Unassigned</SelectItem>
                   {users.length === 0 && !usersLoading ? (
-                    <SelectItem value="" disabled>No users available</SelectItem>
+                    <SelectItem value="no_users" disabled>No users available</SelectItem>
                   ) : (
                     users.map((user) => (
                       <SelectItem key={user.id} value={user.id}>
@@ -369,16 +369,21 @@ const CreateTaskModal = ({ onTaskCreated, editingTask }: CreateTaskModalProps) =
             </Select>
           </div>
 
-          <div className="flex justify-end gap-2 pt-4">
+          <div className="flex flex-col sm:flex-row justify-end gap-2 pt-4">
             <Button
               type="button"
               variant="outline"
               onClick={() => handleOpenChange(false)}
               disabled={loading}
+              className="w-full sm:w-auto"
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={loading || usersLoading || !formData.title.trim()}>
+            <Button 
+              type="submit" 
+              disabled={loading || usersLoading || !formData.title.trim()}
+              className="w-full sm:w-auto"
+            >
               {loading ? (editingTask ? "Updating..." : "Creating...") : (editingTask ? "Update Task" : "Create Task")}
             </Button>
           </div>

@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { Plus, Search, Filter, Eye, Edit, Trash2, MoreHorizontal } from "lucide-react";
+import { useState, useEffect, useCallback } from "react";
+import { Plus, Search, Filter, Eye, Edit, Trash2, MoreHorizontal, RefreshCw, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,6 +19,13 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -28,12 +35,15 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { StatusBadge } from "@/components/StatusBadge";
 import CreateTaskModal from "@/components/CreateTaskModal";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { TaskStatus } from "@/lib/config";
 import { useNavigate } from "react-router-dom";
+import { useErrorHandler } from "@/hooks/useErrorHandler";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface Task {
   id: string;
@@ -50,21 +60,31 @@ interface Task {
 
 const AdminTasks = () => {
   const navigate = useNavigate();
+  const { handleError } = useErrorHandler();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<TaskStatus | "all">("all");
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [taskToDelete, setTaskToDelete] = useState<Task | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     fetchTasks();
   }, []);
 
-  const fetchTasks = async () => {
+  const fetchTasks = useCallback(async (showLoading = true) => {
     try {
-      setLoading(true);
-      const { data, error } = await supabase
+      if (showLoading) {
+        setLoading(true);
+      } else {
+        setRefreshing(true);
+      }
+      setError(null);
+
+      const { data, error: fetchError } = await supabase
         .from("tasks")
         .select(`
           *,
@@ -72,46 +92,59 @@ const AdminTasks = () => {
         `)
         .order("created_at", { ascending: false });
 
-      if (error) throw error;
+      if (fetchError) {
+        throw new Error(fetchError.message || "Failed to fetch tasks");
+      }
 
       setTasks(Array.isArray(data) ? data : []);
-    } catch (error: any) {
-      console.error("Error fetching tasks:", error);
-      const errorMessage = error?.message || "Failed to load tasks";
-      toast.error(errorMessage);
-      setTasks([]); // Set empty array on error to prevent crashes
+      
+      if (!Array.isArray(data) && data !== null) {
+        console.warn("Unexpected data format received from database");
+      }
+    } catch (err: any) {
+      const errorMessage = handleError(err, { showToast: false });
+      setError(errorMessage);
+      setTasks([]);
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
-  };
+  }, [handleError]);
 
-  const handleEditTask = (task: Task) => {
+  const handleEditTask = useCallback((task: Task) => {
     if (!task || !task.id) {
-      toast.error("Invalid task selected");
+      handleError(new Error("Invalid task selected"));
       return;
     }
     setEditingTask(task);
-  };
+  }, [handleError]);
 
-  const handleDeleteTask = (task: Task) => {
+  const handleDeleteTask = useCallback((task: Task) => {
+    if (!task || !task.id) {
+      handleError(new Error("Invalid task selected"));
+      return;
+    }
     setTaskToDelete(task);
     setDeleteDialogOpen(true);
-  };
+  }, [handleError]);
 
-  const confirmDeleteTask = async () => {
+  const confirmDeleteTask = useCallback(async () => {
     if (!taskToDelete || !taskToDelete.id) {
-      toast.error("Invalid task selected");
+      handleError(new Error("Invalid task selected"));
+      setDeleteDialogOpen(false);
       return;
     }
 
     try {
-      const { error, data } = await supabase
+      const { error: deleteError, data } = await supabase
         .from("tasks")
         .delete()
         .eq("id", taskToDelete.id)
         .select();
 
-      if (error) throw error;
+      if (deleteError) {
+        throw new Error(deleteError.message || "Failed to delete task");
+      }
 
       if (!data || data.length === 0) {
         throw new Error("Task not found or already deleted");
@@ -120,39 +153,71 @@ const AdminTasks = () => {
       toast.success("Task deleted successfully");
       setDeleteDialogOpen(false);
       setTaskToDelete(null);
-      fetchTasks();
-    } catch (error: any) {
-      console.error("Error deleting task:", error);
-      const errorMessage = error?.message || "Failed to delete task";
-      toast.error(errorMessage);
+      await fetchTasks(false);
+    } catch (err) {
+      handleError(err);
     }
-  };
+  }, [taskToDelete, fetchTasks, handleError]);
 
-  const handleTaskUpdated = () => {
+  const handleTaskUpdated = useCallback(() => {
     setEditingTask(null);
-    fetchTasks();
-  };
+    fetchTasks(false);
+  }, [fetchTasks]);
 
-  const filteredTasks = tasks.filter((task) =>
-    task.title.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filteredTasks = tasks.filter((task) => {
+    const matchesSearch = task.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                         task.assignee?.full_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                         task.assignee?.email.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesStatus = statusFilter === "all" || task.status === statusFilter;
+    return matchesSearch && matchesStatus;
+  });
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-3xl font-bold tracking-tight">Tasks</h2>
-          <p className="text-muted-foreground">Create and manage task assignments</p>
+    <div className="space-y-4 sm:space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
+        <div className="min-w-0 flex-1">
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Tasks</h2>
+          <p className="text-sm sm:text-base text-muted-foreground mt-1">
+            Create and manage task assignments
+          </p>
         </div>
-        <CreateTaskModal onTaskCreated={fetchTasks} />
+        <div className="flex items-center gap-2 flex-shrink-0">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => fetchTasks(false)}
+            disabled={loading || refreshing}
+            className="gap-2"
+          >
+            <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
+            <span className="hidden sm:inline">Refresh</span>
+          </Button>
+          <CreateTaskModal onTaskCreated={handleTaskUpdated} />
+        </div>
       </div>
+
+      {error && (
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription>
+            {error}
+            <Button
+              variant="link"
+              className="h-auto p-0 ml-2 text-sm"
+              onClick={() => fetchTasks()}
+            >
+              Try again
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
 
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between gap-4">
-            <CardTitle>All Tasks</CardTitle>
-            <div className="flex items-center gap-2">
-              <div className="relative w-64">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
+            <CardTitle className="text-lg sm:text-xl">All Tasks</CardTitle>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+              <div className="relative w-full sm:w-64">
                 <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input
                   placeholder="Search tasks..."
@@ -161,88 +226,131 @@ const AdminTasks = () => {
                   className="pl-8"
                 />
               </div>
-              <Button variant="outline" size="icon">
-                <Filter className="h-4 w-4" />
-              </Button>
+              <Select
+                value={statusFilter}
+                onValueChange={(value) => setStatusFilter(value as TaskStatus | "all")}
+              >
+                <SelectTrigger className="w-full sm:w-[180px]">
+                  <SelectValue placeholder="Filter by status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Statuses</SelectItem>
+                  <SelectItem value="pending">Pending</SelectItem>
+                  <SelectItem value="in_progress">In Progress</SelectItem>
+                  <SelectItem value="submitted">Submitted</SelectItem>
+                  <SelectItem value="under_review">Under Review</SelectItem>
+                  <SelectItem value="approved">Approved</SelectItem>
+                  <SelectItem value="rejected">Rejected</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </div>
         </CardHeader>
         <CardContent>
           {loading ? (
-            <div className="text-center py-8 text-muted-foreground">Loading tasks...</div>
+            <div className="space-y-3">
+              {[1, 2, 3, 4, 5].map((i) => (
+                <div key={i} className="flex items-center gap-4">
+                  <Skeleton className="h-12 flex-1" />
+                  <Skeleton className="h-12 w-24" />
+                  <Skeleton className="h-12 w-24" />
+                </div>
+              ))}
+            </div>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Title</TableHead>
-                  <TableHead>Assigned To</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Due Date</TableHead>
-                  <TableHead>Created</TableHead>
-                  <TableHead>Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredTasks.length === 0 ? (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
                   <TableRow>
-                    <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
-                      No tasks found
-                    </TableCell>
+                    <TableHead className="min-w-[200px]">Title</TableHead>
+                    <TableHead className="hidden md:table-cell">Assigned To</TableHead>
+                    <TableHead className="min-w-[120px]">Status</TableHead>
+                    <TableHead className="hidden lg:table-cell">Due Date</TableHead>
+                    <TableHead className="hidden lg:table-cell">Created</TableHead>
+                    <TableHead className="min-w-[80px] text-right">Actions</TableHead>
                   </TableRow>
-                ) : (
-                  filteredTasks.map((task) => (
-                    <TableRow 
-                      key={task.id} 
-                      className="cursor-pointer hover:bg-muted/50"
-                      onClick={() => navigate(`/admin/tasks/${task.id}`)}
-                    >
-                      <TableCell className="font-medium">{task.title}</TableCell>
-                      <TableCell>
-                        {task.assignee?.full_name || "Unassigned"}
-                      </TableCell>
-                      <TableCell>
-                        <StatusBadge status={task.status} />
-                      </TableCell>
-                      <TableCell>
-                        {task.due_date
-                          ? new Date(task.due_date).toLocaleDateString()
-                          : "No deadline"}
-                      </TableCell>
-                      <TableCell>
-                        {new Date(task.created_at).toLocaleDateString()}
-                      </TableCell>
-                      <TableCell>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon">
-                              <MoreHorizontal className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem onClick={() => navigate(`/admin/tasks/${task.id}`)}>
-                              <Eye className="mr-2 h-4 w-4" />
-                              View
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => handleEditTask(task)}>
-                              <Edit className="mr-2 h-4 w-4" />
-                              Edit
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem
-                              onClick={() => handleDeleteTask(task)}
-                              className="text-destructive"
-                            >
-                              <Trash2 className="mr-2 h-4 w-4" />
-                              Delete
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                </TableHeader>
+                <TableBody>
+                  {filteredTasks.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                        {searchQuery || statusFilter !== "all" 
+                          ? "No tasks match your filters"
+                          : "No tasks found. Create your first task to get started."}
                       </TableCell>
                     </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
+                  ) : (
+                    filteredTasks.map((task) => (
+                      <TableRow 
+                        key={task.id} 
+                        className="cursor-pointer hover:bg-muted/50 transition-colors"
+                        onClick={() => navigate(`/admin/tasks/${task.id}`)}
+                      >
+                        <TableCell className="font-medium">
+                          <div className="flex flex-col gap-1">
+                            <span className="truncate max-w-[200px]">{task.title}</span>
+                            <span className="text-xs text-muted-foreground md:hidden">
+                              {task.assignee?.full_name || "Unassigned"}
+                            </span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="hidden md:table-cell">
+                          {task.assignee?.full_name || "Unassigned"}
+                        </TableCell>
+                        <TableCell>
+                          <StatusBadge status={task.status} />
+                        </TableCell>
+                        <TableCell className="hidden lg:table-cell">
+                          {task.due_date
+                            ? new Date(task.due_date).toLocaleDateString()
+                            : "No deadline"}
+                        </TableCell>
+                        <TableCell className="hidden lg:table-cell">
+                          {new Date(task.created_at).toLocaleDateString()}
+                        </TableCell>
+                        <TableCell onClick={(e) => e.stopPropagation()}>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button 
+                                variant="ghost" 
+                                size="icon"
+                                className="h-8 w-8"
+                              >
+                                <MoreHorizontal className="h-4 w-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-48">
+                              <DropdownMenuItem 
+                                onClick={() => navigate(`/admin/tasks/${task.id}`)}
+                                className="cursor-pointer"
+                              >
+                                <Eye className="mr-2 h-4 w-4" />
+                                View Details
+                              </DropdownMenuItem>
+                              <DropdownMenuItem 
+                                onClick={() => handleEditTask(task)}
+                                className="cursor-pointer"
+                              >
+                                <Edit className="mr-2 h-4 w-4" />
+                                Edit Task
+                              </DropdownMenuItem>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem
+                                onClick={() => handleDeleteTask(task)}
+                                className="text-destructive cursor-pointer focus:text-destructive"
+                              >
+                                <Trash2 className="mr-2 h-4 w-4" />
+                                Delete Task
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </div>
           )}
         </CardContent>
       </Card>
@@ -252,6 +360,13 @@ const AdminTasks = () => {
         onTaskCreated={handleTaskUpdated}
         editingTask={editingTask}
       />
+      
+      {/* Show task count */}
+      {!loading && tasks.length > 0 && (
+        <div className="text-sm text-muted-foreground text-center">
+          Showing {filteredTasks.length} of {tasks.length} task(s)
+        </div>
+      )}
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>

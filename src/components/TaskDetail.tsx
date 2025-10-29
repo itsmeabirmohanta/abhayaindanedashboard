@@ -10,7 +10,10 @@ import {
   CheckCircle, 
   XCircle,
   ArrowLeft,
-  Clock
+  Clock,
+  Eye,
+  AlertCircle,
+  RefreshCw
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -87,6 +90,7 @@ const TaskDetail = () => {
     if (taskId) {
       fetchTaskDetail();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [taskId]);
 
   const fetchTaskDetail = async () => {
@@ -162,9 +166,9 @@ const TaskDetail = () => {
         comments: Array.isArray(commentsData) ? commentsData : [],
         reviews: Array.isArray(reviewsData) ? reviewsData : [],
       });
-    } catch (error: any) {
-      console.error("Error fetching task detail:", error);
-      const errorMessage = error?.message || "Failed to load task details";
+    } catch (err) {
+      console.error("Error fetching task detail:", err);
+      const errorMessage = err instanceof Error ? err.message : "Failed to load task details";
       toast.error(errorMessage);
       setTask(null); // Set to null on error
     } finally {
@@ -203,9 +207,9 @@ const TaskDetail = () => {
       toast.success("Comment added successfully");
       setNewComment("");
       fetchTaskDetail();
-    } catch (error: any) {
-      console.error("Error adding comment:", error);
-      const errorMessage = error?.message || "Failed to add comment";
+    } catch (err) {
+      console.error("Error adding comment:", err);
+      const errorMessage = err instanceof Error ? err.message : "Failed to add comment";
       toast.error(errorMessage);
     } finally {
       setSubmittingComment(false);
@@ -224,33 +228,64 @@ const TaskDetail = () => {
     }
 
     setUploadingFiles(true);
+    const uploadResults: Array<{ file: File; success: boolean; error?: string }> = [];
+
     try {
       let successCount = 0;
       let errorCount = 0;
+      const maxSize = 10 * 1024 * 1024; // 10MB
 
+      // Validate all files first
       for (const file of selectedFiles) {
+        if (file.size > maxSize) {
+          uploadResults.push({
+            file,
+            success: false,
+            error: `File exceeds 10MB limit`,
+          });
+          errorCount++;
+        } else {
+          uploadResults.push({ file, success: false });
+        }
+      }
+
+      // Upload valid files
+      for (let i = 0; i < selectedFiles.length; i++) {
+        const file = selectedFiles[i];
+        
+        if (uploadResults[i].error) {
+          continue; // Skip files that failed validation
+        }
+
         try {
-          // Validate file size (e.g., 10MB limit)
-          const maxSize = 10 * 1024 * 1024; // 10MB
-          if (file.size > maxSize) {
-            toast.error(`File "${file.name}" is too large. Maximum size is 10MB.`);
-            errorCount++;
-            continue;
+          // Generate unique file path
+          const fileExt = file.name.split('.').pop() || 'file';
+          const sanitizedFileName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+          const fileName = `${Date.now()}-${Math.random().toString(36).substring(2, 9)}-${sanitizedFileName}`;
+          const filePath = `${user.id}/${task.id}/${fileName}`;
+
+          // Check if file already exists (optional - you might want to prevent duplicates)
+          const { data: existingFiles } = await supabase.storage
+            .from("task-files")
+            .list(`${user.id}/${task.id}/`, {
+              search: fileName,
+            });
+
+          if (existingFiles && existingFiles.length > 0) {
+            // File with similar name exists, but we'll continue with unique timestamp
           }
 
           // Upload to storage
-          const fileExt = file.name.split('.').pop() || 'file';
-          const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExt}`;
-          const filePath = `${user.id}/${task.id}/${fileName}`;
-
           const { error: uploadError } = await supabase.storage
             .from("task-files")
             .upload(filePath, file, {
               cacheControl: '3600',
+              upsert: false, // Don't overwrite existing files
             });
 
           if (uploadError) {
-            console.error(`Error uploading file ${file.name}:`, uploadError);
+            uploadResults[i].success = false;
+            uploadResults[i].error = uploadError.message || "Upload failed";
             errorCount++;
             continue;
           }
@@ -269,37 +304,49 @@ const TaskDetail = () => {
             .select();
 
           if (dbError) {
-            console.error(`Error saving file record for ${file.name}:`, dbError);
+            // Attempt to clean up uploaded file
+            await supabase.storage
+              .from("task-files")
+              .remove([filePath])
+              .catch(() => {}); // Ignore cleanup errors
+
+            uploadResults[i].success = false;
+            uploadResults[i].error = dbError.message || "Database error";
             errorCount++;
             continue;
           }
 
           if (!data || data.length === 0) {
+            uploadResults[i].success = false;
+            uploadResults[i].error = "Failed to save file record";
             errorCount++;
             continue;
           }
 
+          uploadResults[i].success = true;
           successCount++;
-        } catch (fileError: any) {
-          console.error(`Error processing file ${file.name}:`, fileError);
+        } catch (fileError) {
+          uploadResults[i].success = false;
+          uploadResults[i].error = fileError instanceof Error ? fileError.message : "Unknown error";
           errorCount++;
         }
       }
 
+      // Show results
       if (successCount > 0) {
         toast.success(`${successCount} file(s) uploaded successfully${errorCount > 0 ? `. ${errorCount} failed.` : ''}`);
-      } else {
-        toast.error("All file uploads failed");
-      }
-
-      if (successCount > 0) {
         setSelectedFiles([]);
-        fetchTaskDetail();
+        await fetchTaskDetail();
+      } else {
+        const errorMessages = uploadResults
+          .filter(r => !r.success)
+          .map(r => `${r.file.name}: ${r.error || "Unknown error"}`)
+          .join("; ");
+        toast.error(`All uploads failed. ${errorMessages.substring(0, 200)}`);
       }
-    } catch (error: any) {
-      console.error("Error uploading files:", error);
-      const errorMessage = error?.message || "Failed to upload files";
-      toast.error(errorMessage);
+    } catch (err) {
+      console.error("Error uploading files:", err);
+      toast.error(err instanceof Error ? err.message : "Failed to upload files. Please try again.");
     } finally {
       setUploadingFiles(false);
     }
@@ -334,9 +381,9 @@ const TaskDetail = () => {
 
       toast.success(`Task status updated to ${newStatus.replace(/_/g, " ")}`);
       fetchTaskDetail();
-    } catch (error: any) {
-      console.error("Error updating task status:", error);
-      const errorMessage = error?.message || "Failed to update task status";
+    } catch (err) {
+      console.error("Error updating task status:", err);
+      const errorMessage = err instanceof Error ? err.message : "Failed to update task status";
       toast.error(errorMessage);
     }
   };
@@ -368,9 +415,9 @@ const TaskDetail = () => {
       URL.revokeObjectURL(url);
       
       toast.success("File downloaded successfully");
-    } catch (error: any) {
-      console.error("Error downloading file:", error);
-      const errorMessage = error?.message || "Failed to download file";
+    } catch (err) {
+      console.error("Error downloading file:", err);
+      const errorMessage = err instanceof Error ? err.message : "Failed to download file";
       toast.error(errorMessage);
     }
   };
@@ -395,16 +442,43 @@ const TaskDetail = () => {
 
   if (loading) {
     return (
-      <div className="space-y-6">
-        <div className="text-center py-8 text-muted-foreground">Loading task details...</div>
+      <div className="space-y-6 p-4 md:p-6">
+        <div className="flex items-center justify-center min-h-[400px]">
+          <div className="text-center space-y-4">
+            <RefreshCw className="h-8 w-8 animate-spin text-muted-foreground mx-auto" />
+            <p className="text-muted-foreground">Loading task details...</p>
+          </div>
+        </div>
       </div>
     );
   }
 
   if (!task) {
     return (
-      <div className="space-y-6">
-        <div className="text-center py-8 text-muted-foreground">Task not found</div>
+      <div className="space-y-6 p-4 md:p-6">
+        <div className="flex items-center justify-center min-h-[400px]">
+          <Card className="max-w-md w-full">
+            <CardContent className="pt-6">
+              <div className="text-center space-y-4">
+                <AlertCircle className="h-12 w-12 text-destructive mx-auto" />
+                <div>
+                  <h3 className="text-lg font-semibold">Task not found</h3>
+                  <p className="text-sm text-muted-foreground mt-2">
+                    The task you're looking for doesn't exist or you don't have permission to view it.
+                  </p>
+                </div>
+                <Button
+                  variant="outline"
+                  onClick={() => window.history.back()}
+                  className="gap-2"
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                  Go Back
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
       </div>
     );
   }
@@ -413,19 +487,26 @@ const TaskDetail = () => {
   const canEdit = role === "admin" || isAssignedToCurrentUser;
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-4">
-        <Button variant="outline" size="sm" onClick={() => window.history.back()}>
+    <div className="space-y-4 sm:space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
+        <Button 
+          variant="outline" 
+          size="sm" 
+          onClick={() => window.history.back()}
+          className="self-start"
+        >
           <ArrowLeft className="h-4 w-4 mr-2" />
           Back
         </Button>
-        <div>
-          <h2 className="text-3xl font-bold tracking-tight">{task.title}</h2>
-          <p className="text-muted-foreground">Task details and management</p>
+        <div className="flex-1 min-w-0">
+          <h2 className="text-xl sm:text-2xl md:text-3xl font-bold tracking-tight truncate">{task.title}</h2>
+          <p className="text-sm sm:text-base text-muted-foreground mt-1">
+            Task details and management
+          </p>
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid gap-4 sm:gap-6 lg:grid-cols-3">
         {/* Main Content */}
         <div className="lg:col-span-2 space-y-6">
           {/* Task Info */}
@@ -446,7 +527,7 @@ const TaskDetail = () => {
                 </div>
               )}
 
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2">
                 <div className="flex items-center gap-2">
                   <User className="h-4 w-4 text-muted-foreground" />
                   <div>
@@ -496,7 +577,7 @@ const TaskDetail = () => {
           {canEdit && task.status !== "approved" && (
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2">
+                <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
                   <Upload className="h-5 w-5" />
                   Upload Files
                 </CardTitle>
@@ -504,26 +585,38 @@ const TaskDetail = () => {
               <CardContent className="space-y-4">
                 <FileUpload
                   onFilesSelected={setSelectedFiles}
-                  maxFiles={5}
+                  maxFiles={10}
                   disabled={uploadingFiles}
                 />
                 {selectedFiles.length > 0 && (
-                  <div className="flex items-center gap-2">
-                    <Button
-                      onClick={handleFileUpload}
-                      disabled={uploadingFiles}
-                      className="gap-2"
-                    >
-                      <Upload className="h-4 w-4" />
-                      {uploadingFiles ? "Uploading..." : `Upload ${selectedFiles.length} file(s)`}
-                    </Button>
-                    <Button
-                      variant="outline"
-                      onClick={() => setSelectedFiles([])}
-                      disabled={uploadingFiles}
-                    >
-                      Cancel
-                    </Button>
+                  <div className="space-y-2">
+                    <div className="text-sm text-muted-foreground">
+                      {selectedFiles.length} file(s) selected
+                    </div>
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                      <Button
+                        onClick={handleFileUpload}
+                        disabled={uploadingFiles}
+                        className="gap-2 flex-1 sm:flex-initial"
+                      >
+                        <Upload className="h-4 w-4" />
+                        {uploadingFiles ? (
+                          <span className="flex items-center gap-2">
+                            <RefreshCw className="h-4 w-4 animate-spin" />
+                            Uploading...
+                          </span>
+                        ) : (
+                          `Upload ${selectedFiles.length} file(s)`
+                        )}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        onClick={() => setSelectedFiles([])}
+                        disabled={uploadingFiles}
+                      >
+                        Clear
+                      </Button>
+                    </div>
                   </div>
                 )}
               </CardContent>
@@ -534,7 +627,7 @@ const TaskDetail = () => {
           {task.files.length > 0 && (
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2">
+                <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
                   <FileText className="h-5 w-5" />
                   Files ({task.files.length})
                 </CardTitle>
@@ -544,20 +637,22 @@ const TaskDetail = () => {
                   {task.files.map((file) => (
                     <div
                       key={file.id}
-                      className="flex items-center justify-between p-3 bg-muted rounded-lg"
+                      className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-3 bg-muted rounded-lg border border-border hover:border-primary/50 transition-colors"
                     >
                       <div className="flex items-center gap-3 min-w-0 flex-1">
-                        <div className="h-8 w-8 bg-primary/10 rounded flex items-center justify-center">
-                          <span className="text-xs font-medium">
-                            {file.file_name.split('.').pop()?.toUpperCase()}
-                          </span>
+                        <div className="h-10 w-10 bg-primary/10 rounded flex items-center justify-center flex-shrink-0">
+                          <FileText className="h-5 w-5 text-primary" />
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="text-sm font-medium truncate">{file.file_name}</p>
-                          <p className="text-xs text-muted-foreground">
+                          <p className="text-sm font-medium truncate" title={file.file_name}>
+                            {file.file_name}
+                          </p>
+                          <p className="text-xs text-muted-foreground mt-1 break-words">
                             {formatFileSize(file.file_size)} • 
-                            Uploaded by {file.uploader?.full_name || "Unknown"} • 
-                            {new Date(file.created_at).toLocaleDateString()}
+                            <span className="hidden sm:inline">
+                              {" "}Uploaded by {file.uploader?.full_name || "Unknown"} • 
+                            </span>
+                            {" "}{new Date(file.created_at).toLocaleDateString()}
                           </p>
                         </div>
                       </div>
@@ -565,7 +660,7 @@ const TaskDetail = () => {
                         variant="outline"
                         size="sm"
                         onClick={() => handleDownloadFile(file.file_path, file.file_name)}
-                        className="gap-2"
+                        className="gap-2 w-full sm:w-auto flex-shrink-0"
                       >
                         <Upload className="h-4 w-4" />
                         Download
@@ -580,43 +675,59 @@ const TaskDetail = () => {
           {/* Comments */}
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
+              <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
                 <MessageSquare className="h-5 w-5" />
                 Comments ({task.comments.length})
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              {task.comments.map((comment) => (
-                <div key={comment.id} className="border-l-2 border-primary/20 pl-4">
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="text-sm font-medium">
-                      {comment.user?.full_name || "Unknown"}
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      {new Date(comment.created_at).toLocaleString()}
-                    </span>
-                  </div>
-                  <p className="text-sm text-muted-foreground whitespace-pre-wrap">
-                    {comment.comment}
-                  </p>
+              {task.comments.length > 0 ? (
+                <div className="space-y-4 max-h-[400px] overflow-y-auto">
+                  {task.comments.map((comment) => (
+                    <div key={comment.id} className="border-l-2 border-primary/20 pl-4 py-2">
+                      <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 mb-1">
+                        <span className="text-sm font-medium">
+                          {comment.user?.full_name || "Unknown"}
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          {new Date(comment.created_at).toLocaleString()}
+                        </span>
+                      </div>
+                      <p className="text-sm text-muted-foreground whitespace-pre-wrap break-words">
+                        {comment.comment}
+                      </p>
+                    </div>
+                  ))}
                 </div>
-              ))}
+              ) : (
+                <p className="text-sm text-muted-foreground text-center py-4">
+                  No comments yet. Be the first to comment!
+                </p>
+              )}
 
               {canEdit && (
-                <div className="space-y-2">
+                <div className="space-y-2 border-t pt-4">
                   <Textarea
                     placeholder="Add a comment..."
                     value={newComment}
                     onChange={(e) => setNewComment(e.target.value)}
                     rows={3}
+                    className="resize-none"
                   />
                   <Button
                     onClick={handleAddComment}
                     disabled={!newComment.trim() || submittingComment}
-                    className="gap-2"
+                    className="gap-2 w-full sm:w-auto"
                   >
                     <Send className="h-4 w-4" />
-                    {submittingComment ? "Adding..." : "Add Comment"}
+                    {submittingComment ? (
+                      <span className="flex items-center gap-2">
+                        <RefreshCw className="h-4 w-4 animate-spin" />
+                        Adding...
+                      </span>
+                    ) : (
+                      "Add Comment"
+                    )}
                   </Button>
                 </div>
               )}
@@ -630,25 +741,31 @@ const TaskDetail = () => {
           {canEdit && (
             <Card>
               <CardHeader>
-                <CardTitle>Actions</CardTitle>
+                <CardTitle className="text-lg sm:text-xl">Actions</CardTitle>
               </CardHeader>
               <CardContent className="space-y-2">
-                {getAvailableStatusTransitions(task.status).map((status) => (
-                  <Button
-                    key={status}
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handleStatusChange(status)}
-                    className="w-full justify-start gap-2"
-                  >
-                    {status === "approved" && <CheckCircle className="h-4 w-4 text-green-600" />}
-                    {status === "rejected" && <XCircle className="h-4 w-4 text-red-600" />}
-                    {status === "in_progress" && <Clock className="h-4 w-4 text-blue-600" />}
-                    {status === "submitted" && <Send className="h-4 w-4 text-purple-600" />}
-                    {status === "under_review" && <Eye className="h-4 w-4 text-orange-600" />}
-                    {status.charAt(0).toUpperCase() + status.slice(1).replace("_", " ")}
-                  </Button>
-                ))}
+                {getAvailableStatusTransitions(task.status).length > 0 ? (
+                  getAvailableStatusTransitions(task.status).map((status) => (
+                    <Button
+                      key={status}
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleStatusChange(status)}
+                      className="w-full justify-start gap-2"
+                    >
+                      {status === "approved" && <CheckCircle className="h-4 w-4 text-green-600" />}
+                      {status === "rejected" && <XCircle className="h-4 w-4 text-red-600" />}
+                      {status === "in_progress" && <Clock className="h-4 w-4 text-blue-600" />}
+                      {status === "submitted" && <Send className="h-4 w-4 text-purple-600" />}
+                      {status === "under_review" && <Eye className="h-4 w-4 text-orange-600" />}
+                      {status.charAt(0).toUpperCase() + status.slice(1).replace(/_/g, " ")}
+                    </Button>
+                  ))
+                ) : (
+                  <p className="text-sm text-muted-foreground text-center py-4">
+                    No status actions available
+                  </p>
+                )}
               </CardContent>
             </Card>
           )}

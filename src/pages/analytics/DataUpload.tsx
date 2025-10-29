@@ -62,10 +62,10 @@ const DataUpload = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <div>
-        <h2 className="text-3xl font-bold tracking-tight">Data Upload</h2>
-        <p className="text-muted-foreground">Upload Excel files to populate analytics data</p>
+        <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Data Upload</h2>
+        <p className="text-sm sm:text-base text-muted-foreground mt-1">Upload Excel files to populate analytics data</p>
       </div>
 
       {/* Upload Instructions */}
@@ -79,7 +79,7 @@ const DataUpload = () => {
       </Alert>
 
       {/* Upload Status */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
         {Object.entries(uploadedFiles).map(([type, uploaded]) => (
           <Card key={type}>
             <CardContent className="flex items-center gap-3 p-4">

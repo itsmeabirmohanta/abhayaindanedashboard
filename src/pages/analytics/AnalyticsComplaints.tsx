@@ -53,10 +53,10 @@ const AnalyticsComplaints = () => {
 
   if (loading) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-4 sm:space-y-6">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight">Complaints Analytics</h2>
-          <p className="text-muted-foreground">Complaint tracking and resolution analysis</p>
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Complaints Analytics</h2>
+          <p className="text-sm sm:text-base text-muted-foreground mt-1">Complaint tracking and resolution analysis</p>
         </div>
         <div className="text-center py-8 text-muted-foreground">Loading complaint data...</div>
       </div>
@@ -64,14 +64,14 @@ const AnalyticsComplaints = () => {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <div>
-        <h2 className="text-3xl font-bold tracking-tight">Complaints Analytics</h2>
-        <p className="text-muted-foreground">Complaint tracking and resolution analysis</p>
+        <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Complaints Analytics</h2>
+        <p className="text-sm sm:text-base text-muted-foreground mt-1">Complaint tracking and resolution analysis</p>
       </div>
 
       {/* KPI Cards */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
         <KPICard
           title="Total Complaints"
           value={complaintData.length.toLocaleString()}

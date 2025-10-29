@@ -22,13 +22,13 @@ interface EmployeeOverviewProps {
 
 const EmployeeOverview = ({ stats, tasks }: EmployeeOverviewProps) => {
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <div>
-        <h2 className="text-3xl font-bold tracking-tight">My Work</h2>
-        <p className="text-muted-foreground">Track your assigned tasks and submissions</p>
+        <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">My Work</h2>
+        <p className="text-sm sm:text-base text-muted-foreground mt-1">Track your assigned tasks and submissions</p>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
         <KPICard
           title="Due Soon"
           value={stats.assigned}

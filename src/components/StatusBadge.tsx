@@ -12,8 +12,13 @@ export const StatusBadge = ({ status, className }: StatusBadgeProps) => {
   
   return (
     <Badge 
-      variant={config.variant} 
-      className={cn(config.color, className)}
+      variant="default"
+      className={cn(
+        "border-transparent px-3 py-1 text-xs font-medium",
+        config.bgColor,
+        config.color,
+        className
+      )}
     >
       {config.label}
     </Badge>

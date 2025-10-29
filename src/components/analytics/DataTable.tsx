@@ -83,7 +83,7 @@ export function DataTable<T extends Record<string, unknown>>({
 
     // Apply column filters
     Object.entries(filters).forEach(([key, value]) => {
-      if (value) {
+      if (value && value !== "all") {
         filtered = filtered.filter(row => 
           row[key]?.toString().toLowerCase().includes(value.toLowerCase())
         );
@@ -176,14 +176,14 @@ export function DataTable<T extends Record<string, unknown>>({
             {columns.filter(col => col.filterable).map(col => (
               <Select
                 key={String(col.key)}
-                value={filters[String(col.key)] || ""}
-                onValueChange={(value) => handleFilterChange(String(col.key), value)}
+                value={filters[String(col.key)] || "all"}
+                onValueChange={(value) => handleFilterChange(String(col.key), value === "all" ? "" : value)}
               >
                 <SelectTrigger className="w-32">
                   <SelectValue placeholder={col.label} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All</SelectItem>
+                  <SelectItem value="all">All</SelectItem>
                   {Array.from(new Set(data.map(row => row[col.key]).filter(Boolean)))
                     .map(value => (
                       <SelectItem key={String(value)} value={String(value)}>

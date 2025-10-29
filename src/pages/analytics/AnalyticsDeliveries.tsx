@@ -63,10 +63,10 @@ const AnalyticsDeliveries = () => {
 
   if (loading) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-4 sm:space-y-6">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight">Delivery Analytics</h2>
-          <p className="text-muted-foreground">Delivery performance and route analysis</p>
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Delivery Analytics</h2>
+          <p className="text-sm sm:text-base text-muted-foreground mt-1">Delivery performance and route analysis</p>
         </div>
         <div className="text-center py-8 text-muted-foreground">Loading delivery data...</div>
       </div>
@@ -74,14 +74,14 @@ const AnalyticsDeliveries = () => {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <div>
-        <h2 className="text-3xl font-bold tracking-tight">Delivery Analytics</h2>
-        <p className="text-muted-foreground">Delivery performance and route analysis</p>
+        <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Delivery Analytics</h2>
+        <p className="text-sm sm:text-base text-muted-foreground mt-1">Delivery performance and route analysis</p>
       </div>
 
       {/* KPI Cards */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
         <KPICard
           title="Total Deliveries"
           value={deliveryData.length.toLocaleString()}

@@ -14,13 +14,13 @@ interface AdminOverviewProps {
 
 const AdminOverview = ({ stats }: AdminOverviewProps) => {
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <div>
-        <h2 className="text-3xl font-bold tracking-tight">Overview</h2>
-        <p className="text-muted-foreground">Welcome back! Here's what's happening today.</p>
+        <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Overview</h2>
+        <p className="text-sm sm:text-base text-muted-foreground mt-1">Welcome back! Here's what's happening today.</p>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
         <KPICard
           title="Total Employees"
           value={stats.totalEmployees}
@@ -50,7 +50,7 @@ const AdminOverview = ({ stats }: AdminOverviewProps) => {
         />
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-3 sm:gap-4 grid-cols-1 md:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle>Team Workload</CardTitle>

@@ -144,18 +144,18 @@ const EmployeeSubmissions = () => {
   });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <div>
-        <h2 className="text-3xl font-bold tracking-tight">My Submissions</h2>
-        <p className="text-muted-foreground">View and manage your submitted tasks and files</p>
+        <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">My Submissions</h2>
+        <p className="text-sm sm:text-base text-muted-foreground mt-1">View and manage your submitted tasks and files</p>
       </div>
 
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between gap-4">
-            <CardTitle>Submitted Tasks</CardTitle>
-            <div className="flex items-center gap-2">
-              <div className="relative w-64">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
+            <CardTitle className="text-lg sm:text-xl">Submitted Tasks</CardTitle>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+              <div className="relative w-full sm:w-64">
                 <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input
                   placeholder="Search submissions..."
@@ -191,22 +191,22 @@ const EmployeeSubmissions = () => {
                 filteredSubmissions.map((submission) => (
                   <Card key={submission.id} className="border-l-4 border-l-primary">
                     <CardHeader className="pb-3">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <CardTitle className="text-lg">{submission.title}</CardTitle>
-                          <div className="flex items-center gap-4 mt-2">
+                      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 sm:gap-4">
+                        <div className="min-w-0 flex-1">
+                          <CardTitle className="text-base sm:text-lg">{submission.title}</CardTitle>
+                          <div className="flex flex-wrap items-center gap-2 sm:gap-4 mt-2">
                             <StatusBadge status={submission.status} />
-                            <span className="text-sm text-muted-foreground">
+                            <span className="text-xs sm:text-sm text-muted-foreground">
                               Submitted: {new Date(submission.created_at).toLocaleDateString()}
                             </span>
                             {submission.due_date && (
-                              <span className="text-sm text-muted-foreground">
+                              <span className="text-xs sm:text-sm text-muted-foreground">
                                 Due: {new Date(submission.due_date).toLocaleDateString()}
                               </span>
                             )}
                           </div>
                         </div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 flex-shrink-0">
                           <Badge variant="outline">
                             {submission.files.length} files
                           </Badge>
@@ -240,7 +240,7 @@ const EmployeeSubmissions = () => {
                                     </p>
                                   </div>
                                 </div>
-                                <div className="flex items-center gap-2">
+                                <div className="flex items-center gap-2 flex-shrink-0">
                                   <Button
                                     variant="outline"
                                     size="sm"
@@ -248,7 +248,7 @@ const EmployeeSubmissions = () => {
                                     className="gap-2"
                                   >
                                     <Download className="h-4 w-4" />
-                                    Download
+                                    <span className="hidden sm:inline">Download</span>
                                   </Button>
                                   {submission.status === "rejected" && (
                                     <Button
@@ -258,7 +258,7 @@ const EmployeeSubmissions = () => {
                                       className="gap-2 text-red-600 hover:text-red-700"
                                     >
                                       <Trash2 className="h-4 w-4" />
-                                      Delete
+                                      <span className="hidden sm:inline">Delete</span>
                                     </Button>
                                   )}
                                 </div>

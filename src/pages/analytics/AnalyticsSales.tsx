@@ -255,10 +255,10 @@ const AnalyticsSales = () => {
 
   if (loading) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-4 sm:space-y-6">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight">Sales Analytics</h2>
-          <p className="text-muted-foreground">Sales performance and insights</p>
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Sales Analytics</h2>
+          <p className="text-sm sm:text-base text-muted-foreground mt-1">Sales performance and insights</p>
         </div>
         <div className="text-center py-8 text-muted-foreground">Loading sales data...</div>
       </div>
@@ -267,10 +267,10 @@ const AnalyticsSales = () => {
 
   if (!salesData || salesData.length === 0) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-4 sm:space-y-6">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight">Sales Analytics</h2>
-          <p className="text-muted-foreground">Sales performance and insights</p>
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Sales Analytics</h2>
+          <p className="text-sm sm:text-base text-muted-foreground mt-1">Sales performance and insights</p>
         </div>
         <div className="text-center py-8 text-muted-foreground">No sales data available</div>
       </div>
@@ -278,19 +278,19 @@ const AnalyticsSales = () => {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <div>
-        <h2 className="text-3xl font-bold tracking-tight">Sales Analytics</h2>
-        <p className="text-muted-foreground">Sales performance and insights</p>
+        <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Sales Analytics</h2>
+        <p className="text-sm sm:text-base text-muted-foreground mt-1">Sales performance and insights</p>
       </div>
 
       {/* Filters */}
       <Card>
         <CardHeader>
-          <CardTitle>Filters</CardTitle>
+          <CardTitle className="text-lg sm:text-xl">Filters</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
             <DateRangePicker
               value={{
                 start: filters.dateRange.start ? new Date(filters.dateRange.start) : undefined,
@@ -329,7 +329,7 @@ const AnalyticsSales = () => {
       </Card>
 
       {/* KPI Cards */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
         <KPICard
           title="Total Sales"
           value={`₹${kpis.totalSales.toLocaleString()}`}
