@@ -1,70 +1,87 @@
 // Analytics data types and interfaces
+// All field names are lowercase with underscores to match database schema
 
 export interface SalesRecord {
-  Sale_ID: string;
-  Date: string;
-  Consumer_ID_Masked: string;
-  Cylinder_Type: string;
-  Quantity: number;
-  Sale_Amount: number;
-  Payment_Mode: string;
-  Distributor_ID_Masked: string;
-  Agent_ID_Masked: string;
+  sale_id: string;
+  date: string;
+  consumer_id_masked: string;
+  cylinder_type: string;
+  quantity: number;
+  sale_amount: number;
+  payment_mode?: string;
+  distributor_id_masked?: string;
+  agent_id_masked?: string;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export interface DeliveryRecord {
-  Delivery_ID: string;
-  Booking_Date: string;
-  Delivery_Date: string;
-  Status: string;
-  OTP_Verified: boolean;
-  Location: string;
-  Delivery_Agent_ID_Masked: string;
-  Delivery_Route_ID: string;
-  Feedback_Rating: number;
+  delivery_id: string;
+  booking_date?: string;
+  delivery_date?: string;
+  status: string;
+  otp_verified: boolean;
+  location?: string;
+  delivery_agent_id_masked?: string;
+  delivery_route_id?: string;
+  feedback_rating?: number;
+  consumer_id_masked?: string;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export interface InventoryRecord {
-  Date: string;
-  Batch_ID: string;
-  Cylinder_Type: string;
-  Initial_Qty: number;
-  Received: number;
-  Issued: number;
-  Available: number;
-  Safety_Rechecked: boolean;
-  Agent_ID_Masked: string;
+  id?: string;
+  date: string;
+  batch_id: string;
+  cylinder_type: string;
+  initial_qty?: number;
+  received?: number;
+  issued?: number;
+  available?: number;
+  safety_rechecked?: boolean;
+  agent_id_masked?: string;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export interface ComplaintRecord {
-  Complaint_ID: string;
-  Consumer_ID_Masked: string;
-  Date_Received: string;
-  Complaint_Type: string;
-  Description: string;
-  Status: string;
-  Resolution_Date?: string;
-  Handling_Agent_ID_Masked: string;
-  Feedback: string;
+  complaint_id: string;
+  consumer_id_masked: string;
+  date_received: string;
+  complaint_type: string;
+  description?: string;
+  status: string;
+  resolution_date?: string;
+  handling_agent_id_masked?: string;
+  feedback?: string;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export interface StaffRecord {
-  Staff_ID_Masked: string;
-  Name: string;
-  Role: string;
-  Date_Joined: string;
-  Phone_Masked: string;
-  Aadhaar_Masked: string;
-  Email_Masked: string;
+  staff_id_masked: string;
+  name: string;
+  role: string;
+  date_joined?: string;
+  phone_masked?: string;
+  aadhaar_masked?: string;
+  email_masked?: string;
+  active?: boolean;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export interface DriverRecord {
-  Driver_ID_Masked: string;
-  Name: string;
-  License_No_Masked: string;
-  Vehicle_No: string;
-  Phone_Masked: string;
-  Date_Joined: string;
+  driver_id_masked: string;
+  name: string;
+  license_no_masked?: string;
+  vehicle_no?: string;
+  phone_masked?: string;
+  date_joined?: string;
+  active?: boolean;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export interface AnalyticsDataset {

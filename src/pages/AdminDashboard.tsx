@@ -7,6 +7,7 @@ import AdminOverview from "./admin/AdminOverview";
 import AdminUsers from "./admin/AdminUsers";
 import AdminTasks from "./admin/AdminTasks";
 import AdminReviews from "./admin/AdminReviews";
+import AdminDataImport from "./admin/AdminDataImport";
 import AnalyticsDashboard from "./AnalyticsDashboard";
 import TaskDetail from "@/components/TaskDetail";
 
@@ -122,6 +123,20 @@ const AdminDashboard = () => {
         <BarChart3 className="h-5 w-5" />
         <span>Analytics</span>
       </NavLink>
+
+      <NavLink
+        to="/admin/data-import"
+        className={({ isActive }) =>
+          `flex items-center gap-3 px-3 py-2 rounded-md transition-colors ${
+            isActive
+              ? "bg-sidebar-accent text-sidebar-primary font-medium"
+              : "text-sidebar-foreground hover:bg-sidebar-accent/50"
+          }`
+        }
+      >
+        <Upload className="h-5 w-5" />
+        <span>Data Import</span>
+      </NavLink>
     </nav>
   );
 
@@ -134,6 +149,7 @@ const AdminDashboard = () => {
         <Route path="tasks/:taskId" element={<TaskDetail />} />
         <Route path="reviews" element={<AdminReviews />} />
         <Route path="analytics" element={<AnalyticsDashboard />} />
+        <Route path="data-import" element={<AdminDataImport />} />
       </Routes>
     </DashboardLayout>
   );
