@@ -1,5 +1,5 @@
 // Sales Analytics page with drill-downs
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DataTable } from "@/components/analytics/DataTable";
@@ -56,13 +56,15 @@ const AnalyticsSales = () => {
 
   useEffect(() => {
     loadData();
-  }, [loadData]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     applyFilters();
-  }, [applyFilters]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filters, selectedFilters, salesData]);
 
-  const loadData = useCallback(async () => {
+  const loadData = async () => {
     setLoading(true);
     try {
       // Mock sales data
@@ -109,9 +111,9 @@ const AnalyticsSales = () => {
     } finally {
       setLoading(false);
     }
-  }, [analyticsService]);
+  };
 
-  const applyFilters = useCallback(() => {
+  const applyFilters = () => {
     let filtered = [...salesData];
 
     // Date range filter
@@ -153,7 +155,7 @@ const AnalyticsSales = () => {
     }
 
     setFilteredData(filtered);
-  }, [filters, selectedFilters, salesData]);
+  };
 
   const handleDateRangeChange = (range: { start: Date | undefined; end: Date | undefined }) => {
     setFilters(prev => ({
@@ -263,6 +265,18 @@ const AnalyticsSales = () => {
     );
   }
 
+  if (!salesData || salesData.length === 0) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <h2 className="text-3xl font-bold tracking-tight">Sales Analytics</h2>
+          <p className="text-muted-foreground">Sales performance and insights</p>
+        </div>
+        <div className="text-center py-8 text-muted-foreground">No sales data available</div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div>
@@ -352,17 +366,21 @@ const AnalyticsSales = () => {
               <CardTitle>Daily Sales Trend</CardTitle>
             </CardHeader>
             <CardContent>
-              <ResponsiveContainer width="100%" height={400}>
-                <LineChart data={chartData.dailySalesArray}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="date" />
-                  <YAxis yAxisId="left" />
-                  <YAxis yAxisId="right" orientation="right" />
-                  <Tooltip />
-                  <Line yAxisId="left" type="monotone" dataKey="sales" stroke="#8884d8" strokeWidth={2} />
-                  <Line yAxisId="right" type="monotone" dataKey="units" stroke="#82ca9d" strokeWidth={2} />
-                </LineChart>
-              </ResponsiveContainer>
+              {chartData.dailySalesArray.length > 0 ? (
+                <ResponsiveContainer width="100%" height={400}>
+                  <LineChart data={chartData.dailySalesArray}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="date" />
+                    <YAxis yAxisId="left" />
+                    <YAxis yAxisId="right" orientation="right" />
+                    <Tooltip />
+                    <Line yAxisId="left" type="monotone" dataKey="sales" stroke="#8884d8" strokeWidth={2} />
+                    <Line yAxisId="right" type="monotone" dataKey="units" stroke="#82ca9d" strokeWidth={2} />
+                  </LineChart>
+                </ResponsiveContainer>
+              ) : (
+                <div className="text-center py-8 text-muted-foreground">No chart data available</div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
@@ -374,25 +392,29 @@ const AnalyticsSales = () => {
                 <CardTitle>Cylinder Type Distribution</CardTitle>
               </CardHeader>
               <CardContent>
-                <ResponsiveContainer width="100%" height={300}>
-                  <PieChart>
-                    <Pie
-                      data={chartData.cylinderTypeArray}
-                      cx="50%"
-                      cy="50%"
-                      labelLine={false}
-                      label={({ type, count }) => `${type}: ${count}`}
-                      outerRadius={80}
-                      fill="#8884d8"
-                      dataKey="count"
-                    >
-                      {chartData.cylinderTypeArray.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                      ))}
-                    </Pie>
-                    <Tooltip />
-                  </PieChart>
-                </ResponsiveContainer>
+                {chartData.cylinderTypeArray.length > 0 ? (
+                  <ResponsiveContainer width="100%" height={300}>
+                    <PieChart>
+                      <Pie
+                        data={chartData.cylinderTypeArray}
+                        cx="50%"
+                        cy="50%"
+                        labelLine={false}
+                        label={({ type, count }) => `${type}: ${count}`}
+                        outerRadius={80}
+                        fill="#8884d8"
+                        dataKey="count"
+                      >
+                        {chartData.cylinderTypeArray.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                        ))}
+                      </Pie>
+                      <Tooltip />
+                    </PieChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div className="text-center py-8 text-muted-foreground">No chart data available</div>
+                )}
               </CardContent>
             </Card>
 
@@ -401,15 +423,19 @@ const AnalyticsSales = () => {
                 <CardTitle>Payment Mode Distribution</CardTitle>
               </CardHeader>
               <CardContent>
-                <ResponsiveContainer width="100%" height={300}>
-                  <BarChart data={chartData.paymentModeArray}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="mode" />
-                    <YAxis />
-                    <Tooltip />
-                    <Bar dataKey="count" fill="#8884d8" />
-                  </BarChart>
-                </ResponsiveContainer>
+                {chartData.paymentModeArray.length > 0 ? (
+                  <ResponsiveContainer width="100%" height={300}>
+                    <BarChart data={chartData.paymentModeArray}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="mode" />
+                      <YAxis />
+                      <Tooltip />
+                      <Bar dataKey="count" fill="#8884d8" />
+                    </BarChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div className="text-center py-8 text-muted-foreground">No chart data available</div>
+                )}
               </CardContent>
             </Card>
           </div>

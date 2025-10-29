@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Plus, X } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -41,6 +41,7 @@ const CreateUserModal = ({ onUserCreated, editingUser }: CreateUserModalProps) =
     password: "",
     full_name: "",
     role: "employee" as "admin" | "employee",
+    userStatus: "pending" as "pending" | "confirmed",
   });
 
   // Update form data when editing user changes
@@ -51,6 +52,7 @@ const CreateUserModal = ({ onUserCreated, editingUser }: CreateUserModalProps) =
         password: "", // Don't pre-fill password
         full_name: editingUser.full_name,
         role: (editingUser.role as "admin" | "employee") || "employee",
+        userStatus: "confirmed", // Editing is always for confirmed users
       });
       setOpen(true);
     }
@@ -83,22 +85,68 @@ const CreateUserModal = ({ onUserCreated, editingUser }: CreateUserModalProps) =
 
         toast.success("User updated successfully!");
       } else {
-        // Create pending user invitation
-        const { data: { user } } = await supabase.auth.getUser();
-        if (!user) throw new Error("User not authenticated");
+        if (formData.userStatus === "pending") {
+          // Create pending user invitation
+          const { data: { user } } = await supabase.auth.getUser();
+          if (!user) throw new Error("User not authenticated");
 
-        const { error } = await supabase
-          .from("pending_users")
-          .insert({
+          const { error } = await supabase
+            .from("pending_users")
+            .insert({
+              email: formData.email,
+              full_name: formData.full_name,
+              role: formData.role,
+              invited_by: user.id,
+            });
+
+          if (error) throw error;
+
+          toast.success("User invitation sent! The user will receive an email to sign up and will automatically get the assigned role.");
+        } else {
+          // Create confirmed user directly
+          if (!formData.password || formData.password.length < 6) {
+            throw new Error("Password is required and must be at least 6 characters");
+          }
+
+          // Sign up the user
+          const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
             email: formData.email,
-            full_name: formData.full_name,
-            role: formData.role,
-            invited_by: user.id,
+            password: formData.password,
+            options: {
+              data: {
+                full_name: formData.full_name,
+              },
+            },
           });
 
-        if (error) throw error;
+          if (signUpError) throw signUpError;
+          if (!signUpData.user) throw new Error("Failed to create user");
 
-        toast.success("User invitation sent! The user will receive an email to sign up and will automatically get the assigned role.");
+          // Wait a moment for triggers to create profile and default role
+          await new Promise(resolve => setTimeout(resolve, 500));
+
+          // Update the profile with the correct email and full name (in case trigger didn't handle it)
+          const { error: profileError } = await supabase
+            .from("profiles")
+            .update({
+              full_name: formData.full_name,
+              email: formData.email,
+              is_active: true,
+            })
+            .eq("id", signUpData.user.id);
+
+          if (profileError) throw profileError;
+
+          // Update the user role to the selected role (replacing the default employee role)
+          const { error: roleError } = await supabase
+            .from("user_roles")
+            .update({ role: formData.role })
+            .eq("user_id", signUpData.user.id);
+
+          if (roleError) throw roleError;
+
+          toast.success("User created successfully! The user can now sign in with their credentials.");
+        }
       }
 
       setOpen(false);
@@ -107,6 +155,7 @@ const CreateUserModal = ({ onUserCreated, editingUser }: CreateUserModalProps) =
         password: "",
         full_name: "",
         role: "employee",
+        userStatus: "pending",
       });
       onUserCreated();
     } catch (error: any) {
@@ -154,18 +203,46 @@ const CreateUserModal = ({ onUserCreated, editingUser }: CreateUserModalProps) =
           </div>
 
           {!editingUser && (
-            <div className="space-y-2">
-              <Label htmlFor="password">Password *</Label>
-              <Input
-                id="password"
-                type="password"
-                value={formData.password}
-                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                placeholder="Enter password"
-                required
-                minLength={6}
-              />
-            </div>
+            <>
+              <div className="space-y-2">
+                <Label htmlFor="userStatus">User Status *</Label>
+                <Select
+                  value={formData.userStatus}
+                  onValueChange={(value) => setFormData({ ...formData, userStatus: value as "pending" | "confirmed" })}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="pending">Pending (Send Invitation)</SelectItem>
+                    <SelectItem value="confirmed">Confirmed (Create Account Now)</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">
+                  {formData.userStatus === "pending"
+                    ? "User will receive an invitation email to sign up"
+                    : "User account will be created immediately and can sign in right away"}
+                </p>
+              </div>
+
+              {formData.userStatus === "confirmed" && (
+                <div className="space-y-2">
+                  <Label htmlFor="password">Password *</Label>
+                  <Input
+                    id="password"
+                    type="password"
+                    value={formData.password}
+                    onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                    placeholder="Enter password"
+                    required
+                    minLength={6}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Password must be at least 6 characters
+                  </p>
+                </div>
+              )}
+            </>
           )}
 
           <div className="space-y-2">

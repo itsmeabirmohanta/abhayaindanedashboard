@@ -1,5 +1,5 @@
 // Analytics Dashboard with role-based access
-import { NavLink, Routes, Route } from "react-router-dom";
+import { NavLink, Routes, Route, Navigate } from "react-router-dom";
 import { 
   BarChart3, 
   TrendingUp, 
@@ -7,8 +7,7 @@ import {
   Package, 
   AlertTriangle, 
   Users,
-  Upload,
-  FileSpreadsheet
+  Upload
 } from "lucide-react";
 import DashboardLayout from "@/components/DashboardLayout";
 import { useAuth } from "@/contexts/AuthContext";
@@ -137,9 +136,12 @@ const AnalyticsDashboard = () => {
         <Route path="inventory" element={<AnalyticsInventory />} />
         <Route path="complaints" element={<AnalyticsComplaints />} />
         <Route path="staff" element={<AnalyticsStaff />} />
-        {role === 'admin' && (
-          <Route path="upload" element={<DataUpload />} />
-        )}
+        <Route 
+          path="upload" 
+          element={
+            role === 'admin' ? <DataUpload /> : <Navigate to="/analytics" replace />
+          } 
+        />
       </Routes>
     </DashboardLayout>
   );

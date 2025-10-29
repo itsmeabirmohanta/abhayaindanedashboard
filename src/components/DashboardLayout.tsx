@@ -1,12 +1,12 @@
 import { ReactNode, useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Outlet } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Building2, LogOut, Menu, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 interface DashboardLayoutProps {
-  children: ReactNode;
+  children?: ReactNode;
   sidebar: ReactNode;
   title: string;
 }
@@ -108,7 +108,7 @@ const DashboardLayout = ({ children, sidebar, title }: DashboardLayoutProps) => 
 
         {/* Page Content */}
         <main className="flex-1 overflow-y-auto p-6">
-          {children}
+          {children ? children : <Outlet />}
         </main>
       </div>
     </div>
